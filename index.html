@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Cohort-specific p-tau217–GFAP discordance score calculator for research use.">
+  <meta name="description" content="Research calculator for the cohort-specific quadratic p-tau217–GFAP discordance score.">
   <title>p-tau217–GFAP Discordance Score Calculator</title>
   <style>
     :root {
@@ -62,6 +62,11 @@
       margin: 0 auto;
       color: #dceaf4;
       font-size: 15px;
+    }
+
+    header .model-version {
+      margin-top: 8px;
+      font-size: 12px;
     }
 
     .content { padding: 28px 34px 32px; }
@@ -277,7 +282,8 @@
   <main class="calculator">
     <header>
       <h1>p-tau217–GFAP Discordance Score Calculator</h1>
-      <p>Estimate the expected GFAP level and calculate the standardized deviation of observed GFAP from that expectation.</p>
+      <p>Calculate how far the observed GFAP level deviates from the cohort model’s prediction.</p>
+      <p class="model-version">Quadratic score model · <time datetime="2026-12-24">2026-12-24</time></p>
     </header>
 
     <section class="content" aria-label="Score calculator">
@@ -293,12 +299,12 @@
         <div class="form-grid">
           <div>
             <label for="ptau">Plasma p-tau217 <span class="unit" id="ptau-unit"></span></label>
-            <input id="ptau" name="ptau" type="number" step="any" inputmode="decimal" required>
+            <input id="ptau" name="ptau" type="number" step="any" inputmode="decimal" aria-describedby="ptau-help" required>
             <p class="field-help" id="ptau-help"></p>
           </div>
           <div>
             <label for="gfap">Plasma GFAP <span class="unit" id="gfap-unit"></span></label>
-            <input id="gfap" name="gfap" type="number" step="any" inputmode="decimal" required>
+            <input id="gfap" name="gfap" type="number" step="any" inputmode="decimal" aria-describedby="gfap-help" required>
             <p class="field-help" id="gfap-help"></p>
           </div>
           <div>
@@ -340,7 +346,7 @@
             <span id="expected-unit"></span>
           </div>
           <div class="result-card">
-            <span id="residual-label">Observed − expected</span>
+            <span>Observed − expected</span>
             <strong id="residual">—</strong>
             <span id="residual-unit"></span>
           </div>
@@ -354,52 +360,89 @@
       </section>
     </section>
 
-    <footer>For research use only. Use the cohort and measurement scale that match the source data. Calculations are performed locally in your browser and are not intended for clinical diagnosis.</footer>
+    <footer>For research use in cognitively normal or MCI participants. Use the matching cohort and assay. Calculations run locally in your browser.</footer>
   </main>
 
   <script>
+    // Frozen quadratic Tukey bisquare models from the 2026-12-24 manuscript revision.
     const models = {
       chase: {
-        intercept: 5.15537172197003,
-        ptau: 0.237561374214526,
-        age: 0.029301406065517,
-        male: -0.150719952574823,
-        mci: 0.0209969326179436,
-        residualMean: 0.0814000070218726,
-        residualSD: 0.943529495243084,
+        n: 1006,
+        ptauCenter: -1.8491834059847607,
+        intercept: 4.730979983998465,
+        ptauLinear: 0.24859765062784306,
+        ptauQuadratic: 0.047056233708725186,
+        age: 0.028331940326868886,
+        male: -0.15410921754329848,
+        mci: -0.019397607434040003,
+        residualMean: 0.08322403801300747,
+        residualSD: 0.939634779537196,
         inputUnit: '(raw pg/mL)',
         expectedUnit: 'pg/mL (back-transformed)',
-        residualUnit: 'log2 units',
+        residualUnit: 'log₂ units',
         expectedLabel: 'Expected GFAP',
-        residualLabel: 'Observed − expected (model scale)',
-        dataNote: '<strong>Input data: raw clinical laboratory concentrations</strong>Enter the original p-tau217 and GFAP values reported by the CHASE assay in pg/mL. Do not log-transform or Z-standardize them. This calculator applies the log2 transformation internally.',
-        ptauHelp: 'Use the original positive concentration in pg/mL; do not enter log2 or standardized values.',
-        gfapHelp: 'Use the original positive concentration in pg/mL; do not enter log2 or standardized values.',
+        predictorScale: 'log₂(p-tau217)',
+        responseScale: 'log₂ GFAP',
+        dataNote: '<strong>CHASE · Inspirer DX</strong>Enter the original plasma concentrations in pg/mL. The calculator applies log₂ to both biomarkers.',
+        ptauHelp: 'Enter the positive concentration reported by the assay.',
+        gfapHelp: 'Enter the positive concentration reported by the assay.',
         ptauPlaceholder: 'e.g., 1.00',
-        gfapPlaceholder: 'e.g., 100',
-        formula: '<strong>CHASE model</strong><div>Expected log2 GFAP = 5.1554 + 0.2376 × log2(p-tau217) + 0.0293 × age − 0.1507 × male + 0.0210 × MCI</div><div>Score = [log2(observed GFAP) − expected log2 GFAP − 0.0814] / 0.9435</div>'
+        gfapPlaceholder: 'e.g., 100'
       },
       adni: {
-        intercept: 6.12422411854482,
-        ptau: 0.468519518792123,
-        age: 0.0236525987438984,
-        male: -0.292551412333997,
-        mci: 0.0184956179956952,
-        residualMean: -0.00162650540394437,
-        residualSD: 0.629118178898282,
+        n: 1053,
+        ptauCenter: 11.33710189354226,
+        intercept: 11.376775646908433,
+        ptauLinear: 0.4549356409867043,
+        ptauQuadratic: 0.029912934216614978,
+        age: 0.02406880992405466,
+        male: -0.2879679163742298,
+        mci: 0.01954746303265661,
+        residualMean: -0.002795782016971861,
+        residualSD: 0.6311169474157068,
         inputUnit: '(platform-reported NPQ)',
         expectedUnit: 'NPQ',
         residualUnit: 'NPQ units',
         expectedLabel: 'Expected GFAP NPQ',
-        residualLabel: 'Observed − expected (NPQ scale)',
-        dataNote: '<strong>Input data: NULISA platform-normalized NPQ</strong>Enter pTau-217 and GFAP NPQ exactly as provided by the NULISA CNS Disease Panel. NPQ is already normalized and reported on a log2 scale. Do not enter pg/mL values, and do not log-transform or Z-standardize NPQ again.',
-        ptauHelp: 'Use the platform-reported pTau-217 NPQ, not a raw concentration or a Z score.',
-        gfapHelp: 'Use the platform-reported GFAP NPQ, not a raw concentration or a Z score.',
+        predictorScale: 'p-tau217 NPQ',
+        responseScale: 'GFAP NPQ',
+        dataNote: '<strong>ADNI · NULISAseq CNS Disease Panel 120</strong>Enter the platform-reported NPQ values as supplied. NPQ is already on the log₂ scale.',
+        ptauHelp: 'Use the NPQ value from the pTau-217 assay.',
+        gfapHelp: 'Use the NPQ value from the GFAP assay.',
         ptauPlaceholder: 'e.g., 11.0',
-        gfapPlaceholder: 'e.g., 13.0',
-        formula: '<strong>ADNI model</strong><div>Expected GFAP NPQ = 6.1242 + 0.4685 × p-tau217 NPQ + 0.0237 × age − 0.2926 × male + 0.0185 × MCI</div><div>Score = [observed GFAP NPQ − expected GFAP NPQ + 0.0016] / 0.6291</div>'
+        gfapPlaceholder: 'e.g., 13.0'
       }
     };
+
+    function signedCoefficient(value) {
+      const sign = value < 0 ? '−' : '+';
+      return `${sign} ${Math.abs(value).toFixed(6)}`;
+    }
+
+    function modelFormula(cohort, model) {
+      return `<strong>${cohort.toUpperCase()} quadratic Tukey model (n = ${model.n.toLocaleString('en-US')})</strong>
+        <div>x = ${model.predictorScale} ${signedCoefficient(-model.ptauCenter)}</div>
+        <div>Expected ${model.responseScale} = ${model.intercept.toFixed(6)}
+          ${signedCoefficient(model.ptauLinear)} × x ${signedCoefficient(model.ptauQuadratic)} × x²
+          ${signedCoefficient(model.age)} × age ${signedCoefficient(model.male)} × male
+          ${signedCoefficient(model.mci)} × MCI</div>
+        <div>Residual = observed − expected ${model.responseScale}</div>
+        <div>Score = (residual ${signedCoefficient(-model.residualMean)}) / ${model.residualSD.toFixed(6)}</div>
+        <div>Male and MCI are coded as 1. Coefficients shown to six decimals.</div>`;
+    }
+
+    function calculateDiscordance(cohort, { ptau, gfap, age, male, mci }) {
+      const model = models[cohort];
+      const useLog = cohort === 'chase';
+      const x = (useLog ? Math.log2(ptau) : ptau) - model.ptauCenter;
+      const observed = useLog ? Math.log2(gfap) : gfap;
+      const expectedModelScale = model.intercept + model.ptauLinear * x + model.ptauQuadratic * x ** 2
+        + model.age * age + model.male * male + model.mci * mci;
+      const residual = observed - expectedModelScale;
+      const score = (residual - model.residualMean) / model.residualSD;
+      const expectedDisplay = useLog ? 2 ** expectedModelScale : expectedModelScale;
+      return { expectedModelScale, expectedDisplay, residual, score };
+    }
 
     let cohort = 'chase';
     const form = document.getElementById('score-form');
@@ -413,7 +456,6 @@
     const ptauHelp = document.getElementById('ptau-help');
     const gfapHelp = document.getElementById('gfap-help');
     const expectedLabel = document.getElementById('expected-label');
-    const residualLabel = document.getElementById('residual-label');
     const expectedUnit = document.getElementById('expected-unit');
     const residualUnit = document.getElementById('residual-unit');
     const results = document.getElementById('results');
@@ -422,7 +464,7 @@
     function renderCohort() {
       const model = models[cohort];
       dataNote.innerHTML = model.dataNote;
-      formula.innerHTML = model.formula;
+      formula.innerHTML = modelFormula(cohort, model);
       ptauUnit.textContent = model.inputUnit;
       gfapUnit.textContent = model.inputUnit;
       ptauHelp.textContent = model.ptauHelp;
@@ -430,14 +472,13 @@
       ptauInput.placeholder = model.ptauPlaceholder;
       gfapInput.placeholder = model.gfapPlaceholder;
       if (cohort === 'chase') {
-        ptauInput.setAttribute('min', '0.0000001');
-        gfapInput.setAttribute('min', '0.0000001');
+        ptauInput.setAttribute('min', '0');
+        gfapInput.setAttribute('min', '0');
       } else {
         ptauInput.removeAttribute('min');
         gfapInput.removeAttribute('min');
       }
       expectedLabel.textContent = model.expectedLabel;
-      residualLabel.textContent = model.residualLabel;
       expectedUnit.textContent = model.expectedUnit;
       residualUnit.textContent = model.residualUnit;
       tabs.forEach((tab) => {
@@ -464,7 +505,6 @@
 
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      const model = models[cohort];
       const pRaw = ptauInput.value.trim();
       const gRaw = gfapInput.value.trim();
       const ageRaw = document.getElementById('age').value.trim();
@@ -476,9 +516,10 @@
       const male = Number(sexRaw);
       const mci = Number(diagnosisRaw);
       const valuesPresent = pRaw !== '' && gRaw !== '' && ageRaw !== '' && sexRaw !== '' && diagnosisRaw !== '';
-      const scaleValid = cohort === 'chase' ? p > 0 && g > 0 : true;
+      const scaleValid = cohort !== 'chase' || (p > 0 && g > 0);
+      const categoriesValid = [0, 1].includes(male) && [0, 1].includes(mci);
 
-      if (!valuesPresent || ![p, g, age, male, mci].every(Number.isFinite) || !scaleValid || age < 18 || age > 120) {
+      if (!valuesPresent || ![p, g, age].every(Number.isFinite) || !scaleValid || !categoriesValid || age < 18 || age > 120) {
         error.textContent = cohort === 'chase'
           ? 'Enter positive raw p-tau217 and GFAP concentrations in pg/mL, together with all clinical fields.'
           : 'Enter platform-reported pTau-217 and GFAP NPQ values, together with all clinical fields.';
@@ -486,25 +527,21 @@
         return;
       }
 
-      const pTerm = cohort === 'chase' ? Math.log2(p) : p;
-      const observed = cohort === 'chase' ? Math.log2(g) : g;
-      const expectedModelScale = model.intercept + model.ptau * pTerm + model.age * age + model.male * male + model.mci * mci;
-      const residual = observed - expectedModelScale;
-      const score = (residual - model.residualMean) / model.residualSD;
-      const expectedDisplay = cohort === 'chase' ? 2 ** expectedModelScale : expectedModelScale;
+      const { expectedDisplay, residual, score } = calculateDiscordance(cohort, { ptau: p, gfap: g, age, male, mci });
+      if (![expectedDisplay, residual, score].every(Number.isFinite)) {
+        error.textContent = 'Check that the values use the measurement scale for this cohort.';
+        results.classList.remove('show');
+        return;
+      }
 
       document.getElementById('expected').textContent = expectedDisplay.toFixed(cohort === 'chase' ? 2 : 3);
       document.getElementById('residual').textContent = residual.toFixed(3);
-      document.getElementById('score').textContent = score.toFixed(3);
-
-      const direction = score > 0 ? 'higher' : score < 0 ? 'lower' : 'equal';
-      const magnitude = Math.abs(score).toFixed(2);
-      const scaleStatement = cohort === 'chase'
-        ? 'The submitted biomarker values were treated as raw pg/mL and log2-transformed internally.'
-        : 'The submitted biomarker values were treated as platform-reported NPQ without additional transformation.';
-      document.getElementById('interpretation').textContent = score === 0
-        ? `Observed GFAP matches the cohort-specific expected level. ${scaleStatement}`
-        : `Observed GFAP is ${magnitude} SD ${direction} than the cohort-specific expected level. ${scaleStatement} The score should be interpreted as a continuous research measure.`;
+      const shownScore = Number(score.toFixed(3));
+      document.getElementById('score').textContent = shownScore.toFixed(3);
+      const direction = shownScore > 0 ? 'above' : 'below';
+      document.getElementById('interpretation').textContent = shownScore === 0
+        ? 'The GFAP residual is close to the mean residual in the selected cohort.'
+        : `The GFAP residual is ${Math.abs(shownScore).toFixed(3)} SD ${direction} the mean residual in the selected cohort.`;
 
       error.textContent = '';
       results.classList.add('show');
